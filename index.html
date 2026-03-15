@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PackMaster – Suitcase Packing Optimizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+/* ═══════════════════════════════════════════════════════
+   PackMaster – style.css
+   Aesthetic: Retro-futuristic cargo terminal HUD
+   Dark base · Cyan/Orange/Green neons · Mono typography
+   ═══════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+/* ─── CSS Variables ──────────────────────────────────── */
+:root {
+  --bg-base:       #070f1c;
+  --bg-panel:      #0c1d36;
+  --bg-panel-2:    #0e2240;
+  --bg-grid:       #091526;
+  --border:        #1e3d66;
+  --border-bright: #2a5a90;
+  --accent-cyan:   #38b6ff;
+  --accent-orange: #f5a623;
+  --accent-green:  #00f0ff;
+  --accent-yellow: #e0f2ff;
+  --accent-red:    #ff4560;
+  --text-primary:  #ffffff;
+  --text-muted:    #90b8e0;
+  --text-dim:      #3a6090;
+
+  --c1: #f97316;
+  --c2: #3b82f6;
+  --c3: #1e9eff;
+  --c4: #ec4899;
+  --c5: #00e5ff;
+  --c6: #c8860a;
+  --c7: #f43f5e;
+  --c8: #60a5fa;
+  --c9: #38bdf8;
+  --c10:#fb923c;
+
+  --cell: 43px;
+  --gap:  2px;
+  --radius: 6px;
+}
+
+/* ─── Reset ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Space Mono', monospace;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent, transparent 2px,
+    rgba(0,8,20,0.055) 2px, rgba(0,8,20,0.055) 4px
+  );
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ─── Screen Management ──────────────────────────────── */
+.screen { min-height: 100vh; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+
+/* ═══════════════════════════════════════════════════════
+   SHARED HEADERS
+   ═══════════════════════════════════════════════════════ */
+.site-header, .page-header, .game-header {
+  background: var(--bg-panel);
+  border-bottom: 2px solid var(--accent-cyan);
+  
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Brand */
+.brand { display: flex; align-items: baseline; gap: 0.4rem; flex-shrink: 0; }
+.brand-icon {
+  font-size: 1.3rem;
+  
+  display: inline-block;
+  animation: spinStar 10s linear infinite;
+}
+@keyframes spinStar { to { transform: rotate(360deg); } }
+.brand-name {
+  font-family: 'Teko', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.brand-accent { color: var(--accent-cyan); }
+.brand-tag {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.18em;
+  color: var(--text-muted); opacity: 1;
+}
+.brand-sm .brand-name { font-size: 1.2rem; }
+
+/* Ticker */
+.header-ticker {
+  background: var(--bg-base);
+  border-top: 1px solid var(--border);
+  overflow: hidden;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.header-ticker span {
+  display: inline-block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.18em;
+  color: #2e5a8a;
+  animation: ticker 30s linear infinite;
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   SCREEN 1 – HOME
+   ═══════════════════════════════════════════════════════ */
+.home-bg {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse at 15% 25%, rgba(30,158,255,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 75%, rgba(200,134,10,0.05) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+.home-main {
+  position: relative; z-index: 1;
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 3rem 2rem; gap: 3rem;
+}
+.hero-eyebrow {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem; letter-spacing: 0.25em;
+  color: var(--accent-cyan); text-align: center;
+  margin-bottom: 0.75rem;
+  
+}
+.hero-title {
+  font-family: 'Teko', sans-serif;
+  font-size: clamp(2.8rem, 6vw, 4.5rem);
+  font-weight: 700; color: #ffffff;
+  line-height: 1.05; letter-spacing: 0.04em;
+  text-align: center; margin-bottom: 0.85rem;
+  
+}
+.hero-title .hl  { color: var(--accent-cyan); }
+.hero-title .hl2 { color: var(--accent-orange); }
+.hero-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem; color: var(--text-muted); opacity: 1;
+  text-align: center; line-height: 2; letter-spacing: 0.06em;
+}
+
+/* Mode Cards */
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem; width: 100%; max-width: 760px;
+}
+.mode-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px; padding: 1.75rem;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; gap: 0.9rem;
+}
+.mode-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0.5;
+}
+.mode-card-custom::before {
+  background: linear-gradient(90deg, transparent, var(--accent-orange), transparent);
+}
+.mode-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-cyan);
+  
+}
+.mode-card-custom:hover {
+  border-color: var(--accent-orange);
+  
+}
+.mode-card-icon { font-size: 1.8rem; line-height: 1; }
+.mode-title {
+  font-family: 'Teko', sans-serif;
+  font-size: 1.6rem; font-weight: 700;
+  color: var(--accent-cyan); letter-spacing: 0.06em; line-height: 1;
+}
+.mode-card-custom .mode-title { color: var(--accent-orange); }
+.mode-desc {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; color: var(--text-muted); opacity: 1;
+  line-height: 1.9; letter-spacing: 0.04em;
+}
+.mode-items-preview {
+  list-style: none;
+  background: var(--bg-base); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.6rem;
+  display: flex; flex-direction: column; gap: 0.3rem;
+}
+.mode-items-preview li {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.57rem; color: var(--text-muted); opacity: 1;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.pip { width: 8px; height: 8px; border-radius: 1px; flex-shrink: 0; }
+.pip-1{background:var(--c1)} .pip-2{background:var(--c2)}
+.pip-3{background:var(--c3)} .pip-4{background:var(--c4)}
+.pip-5{background:var(--c5)}
+
+.custom-preview-box {
+  background: var(--bg-base); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.6rem 0.75rem;
+}
+.cpb-row {
+  display: flex; justify-content: space-between;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.57rem; color: var(--text-muted); opacity: 1;
+  padding: 0.2rem 0; border-bottom: 1px solid var(--border);
+}
+.cpb-row:last-child { border-bottom: none; }
+.cpb-val { color: var(--accent-orange); }
+
+.mode-cta {
+  background: transparent;
+  border: 1px solid var(--accent-cyan); color: var(--accent-cyan);
+  border-radius: 4px; padding: 0.62rem 1rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.63rem; letter-spacing: 0.12em;
+  cursor: pointer; margin-top: auto;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mode-cta:hover {
+  background: rgba(30,158,255,0.09);
+  
+}
+.mode-cta:active { transform: scale(0.97); }
+.mode-cta-custom { border-color: var(--accent-orange); color: var(--accent-orange); }
+.mode-cta-custom:hover {
+  background: rgba(200,134,10,0.09);
+  
+}
+
+/* ═══════════════════════════════════════════════════════
+   SCREEN 2 – CUSTOM BUILDER
+   ═══════════════════════════════════════════════════════ */
+.header-step {
+  margin-left: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.56rem; letter-spacing: 0.15em; color: var(--text-muted); opacity: 1;
+}
+.back-btn {
+  background: transparent;
+  border: 1px solid var(--border); color: var(--text-muted); opacity: 1;
+  border-radius: 4px; padding: 0.35rem 0.7rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; letter-spacing: 0.06em; cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.back-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+.custom-layout {
+  flex: 1;
+  display: grid; grid-template-columns: 360px 1fr;
+  overflow: hidden;
+}
+.custom-form-panel {
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  padding: 1.75rem; overflow-y: auto;
+}
+.panel-heading {
+  font-family: 'Teko', sans-serif;
+  font-size: 1.4rem; font-weight: 700;
+  color: var(--accent-cyan); letter-spacing: 0.06em; margin-bottom: 0.25rem;
+}
+.panel-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.57rem; color: var(--text-muted); opacity: 1;
+  letter-spacing: 0.06em; margin-bottom: 1.5rem; line-height: 1.7;
+}
+.form-group { margin-bottom: 1rem; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.form-label {
+  display: block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.56rem; letter-spacing: 0.15em;
+  color: var(--text-muted); opacity: 1; text-transform: uppercase; margin-bottom: 0.35rem;
+}
+.form-hint { font-size: 0.5rem; color: #2e5a8a; }
+.form-input {
+  width: 100%;
+  background: var(--bg-base);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 0.55rem 0.75rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem; color: var(--text-primary);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px rgba(56,182,255,0.2);
+}
+.form-input::placeholder { color: #2e5a8a; }
+
+.priority-slider-wrap { display: flex; align-items: center; gap: 0.75rem; }
+.form-range {
+  flex: 1; -webkit-appearance: none; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent-cyan) 0%, var(--accent-cyan) var(--pct,21%), var(--border) var(--pct,21%));
+  outline: none; cursor: pointer;
+}
+.form-range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--accent-cyan);
+  border: 2px solid var(--bg-base);
+  
+  cursor: pointer; transition: transform 0.1s;
+}
+.form-range::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.priority-val {
+  font-family: 'Teko', sans-serif; font-size: 1.2rem; font-weight: 700;
+  color: var(--accent-cyan); min-width: 26px; text-align: right;
+}
+.form-error {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.58rem; color: var(--accent-red);
+  min-height: 1.1rem; margin-bottom: 0.4rem; letter-spacing: 0.06em;
+}
+.btn-add {
+  width: 100%;
+  background: transparent; border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan); border-radius: 4px; padding: 0.68rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem; letter-spacing: 0.15em; cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+}
+.btn-add:hover {
+  background: rgba(30,158,255,0.08);
+  
+}
+.btn-add:active { transform: scale(0.98); }
+
+.custom-list-panel {
+  background: var(--bg-base); padding: 1.75rem;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--border);
+}
+.item-count-badge {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.56rem;
+  letter-spacing: 0.12em; color: var(--accent-cyan);
+  background: rgba(30,158,255,0.07); border: 1px solid rgba(30,158,255,0.2);
+  padding: 0.18rem 0.5rem; border-radius: 3px;
+}
+.custom-items-list {
+  flex: 1; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.empty-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0.5rem; height: 100%; opacity: 0.3;
+}
+.empty-icon { font-size: 2rem; }
+.empty-state p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem; color: var(--text-muted); opacity: 1; letter-spacing: 0.1em;
+}
+.custom-item-chip {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-left: 3px solid var(--item-color, var(--accent-cyan));
+  border-radius: 4px; padding: 0.55rem 0.75rem;
+  display: flex; align-items: center; gap: 0.6rem;
+  animation: slideIn 0.2s ease both;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.chip-name {
+  font-family: 'Teko', sans-serif; font-size: 0.95rem; font-weight: 600;
+  color: var(--text-primary); letter-spacing: 0.04em; flex: 1;
+}
+.chip-meta {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.53rem;
+  color: var(--text-muted); opacity: 1; background: var(--bg-base);
+  padding: 0.1rem 0.3rem; border-radius: 2px; border: 1px solid var(--border);
+}
+.chip-need {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.56rem;
+  color: var(--item-color, var(--accent-cyan));
+}
+.chip-del {
+  background: transparent; border: none; color: #2e5a8a;
+  cursor: pointer; font-size: 0.85rem; padding: 0.15rem 0.3rem;
+  border-radius: 3px; transition: background 0.15s, color 0.15s;
+}
+.chip-del:hover { background: rgba(255,69,96,0.15); color: var(--accent-red); }
+
+.list-footer {
+  padding-top: 1rem; border-top: 1px solid var(--border); margin-top: 1rem;
+}
+.btn-start-packing {
+  width: 100%; background: transparent;
+  border: 1px solid var(--accent-orange); color: var(--accent-orange);
+  border-radius: 4px; padding: 0.72rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.66rem; letter-spacing: 0.15em; cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.btn-start-packing:not([disabled]):hover {
+  background: rgba(200,134,10,0.09);
+  
+}
+.btn-start-packing[disabled] { opacity: 0.28; cursor: not-allowed; }
+
+/* ═══════════════════════════════════════════════════════
+   SCREEN 3 – GAME
+   ═══════════════════════════════════════════════════════ */
+.game-header-scores { display: flex; gap: 0.5rem; margin-left: auto; }
+.hchip {
+  background: var(--bg-base); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.25rem 0.7rem;
+  display: flex; flex-direction: column; align-items: center; min-width: 76px;
+}
+.hchip-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.44rem; letter-spacing: 0.2em;
+  color: var(--text-muted); opacity: 1; text-transform: uppercase;
+}
+.hchip-val {
+  font-family: 'Teko', sans-serif; font-size: 1.2rem; font-weight: 600;
+  color: var(--text-primary); line-height: 1.1; transition: color 0.3s;
+}
+.hchip-score .hchip-val { color: var(--accent-cyan);  }
+
+.btn-icon-reset {
+  background: transparent; border: 1px solid var(--accent-orange);
+  color: var(--accent-orange); border-radius: 4px;
+  padding: 0.38rem 0.75rem;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em;
+  cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+}
+.btn-icon-reset:hover {
+  background: rgba(200,134,10,0.1); 
+}
+
+.game-layout {
+  flex: 1; display: grid;
+  grid-template-columns: 210px 1fr 248px;
+  gap: 1rem; padding: 1rem 1.25rem; align-items: start;
+}
+.game-panel {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem; position: relative;
+}
+.game-panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  opacity: 0.3; border-radius: var(--radius) var(--radius) 0 0;
+}
+.panel-title-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.9rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);
+}
+.game-panel-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 0.2em;
+  color: var(--accent-cyan); text-transform: uppercase;
+  
+}
+.packed-status {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.53rem; color: var(--text-muted); opacity: 1;
+}
+
+/* Item Cards */
+.game-items-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.item-card {
+  background: var(--bg-panel-2); border: 1px solid var(--border);
+  border-left: 3px solid var(--item-color, var(--accent-cyan));
+  border-radius: 5px; padding: 0.55rem 0.7rem;
+  cursor: grab; user-select: none;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.3s;
+  position: relative; overflow: hidden;
+}
+.item-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.03), transparent);
+  pointer-events: none;
+}
+.item-card:hover:not(.placed):not(.dragging) {
+  transform: translateX(4px);
+  
+}
+.item-card:active { cursor: grabbing; }
+.item-card.placed { opacity: 0.28; cursor: not-allowed; filter: grayscale(0.5); }
+.item-card.dragging { opacity: 0.45; transform: scale(0.94); }
+.ic-name {
+  font-family: 'Teko', sans-serif; font-size: 1rem; font-weight: 700;
+  color: var(--item-color, var(--accent-cyan)); letter-spacing: 0.04em;
+  line-height: 1.1; margin-bottom: 0.2rem;
+  
+}
+.ic-meta { display: flex; align-items: center; gap: 0.4rem; }
+.ic-dim {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.51rem;
+  color: var(--text-muted); opacity: 1; background: var(--bg-base);
+  padding: 0.1rem 0.3rem; border-radius: 2px; border: 1px solid var(--border);
+}
+.ic-need-badge {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.51rem;
+  color: #000; background: var(--item-color, var(--accent-cyan));
+  padding: 0.1rem 0.35rem; border-radius: 2px; margin-left: auto; font-weight: 700;
+}
+.ic-preview { display: grid; gap: 1px; margin-top: 0.35rem; opacity: 0.58; }
+.ic-preview-cell {
+  background: var(--item-color, var(--accent-cyan)); border-radius: 1px; height: 5px;
+}
+.panel-hint-text {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.53rem;
+  color: #2e5a8a; text-align: center; margin-top: 1rem; letter-spacing: 0.08em;
+}
+
+/* Suitcase */
+.suitcase-panel { display: flex; flex-direction: column; align-items: center; }
+.suitcase-label-row {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.75rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border);
+}
+.suitcase-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.63rem; letter-spacing: 0.2em; color: var(--accent-cyan);
+  
+}
+.suitcase-cells-used {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.53rem; color: var(--text-muted); opacity: 1;
+}
+.suitcase-outer { position: relative; }
+.suitcase-handle-bar {
+  width: 80px; height: 16px;
+  border: 2.5px solid var(--border-bright); border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  margin: 0 auto; position: relative; top: 2px;
+}
+.suitcase-frame {
+  border: 2px solid var(--border-bright); border-radius: 6px;
+  background: var(--bg-grid); padding: 6px;
+  
+  position: relative; overflow: hidden;
+}
+.suitcase-frame::before {
+  content: ''; position: absolute; top: 50%; left: 0; right: 0;
+  height: 1px; background: var(--border); opacity: 0.35; pointer-events: none;
+}
+.suitcase-locks {
+  display: flex; justify-content: space-between;
+  padding: 0 20%; margin-top: 4px;
+}
+.lock {
+  width: 18px; height: 9px;
+  background: var(--border-bright); border-radius: 2px; border: 1px solid var(--text-dim);
+}
+.suitcase-grid {
+  display: grid;
+  grid-template-columns: repeat(10, var(--cell));
+  grid-template-rows: repeat(10, var(--cell));
+  gap: var(--gap); position: relative;
+}
+.grid-cell {
+  background: var(--bg-panel-2); border: 1px solid var(--border);
+  border-radius: 2px; transition: background 0.1s;
+}
+.grid-cell:nth-child(10n)  { border-right-color: var(--border-bright); }
+.grid-cell:nth-child(n+91) { border-bottom-color: var(--border-bright); }
+.grid-cell.cell-hover   { background: rgba(30,158,255,0.09);  border-color: var(--accent-cyan); }
+.grid-cell.cell-invalid { background: rgba(255,69,96,0.09);  border-color: var(--accent-red); }
+
+.items-overlay { position: absolute; top: 0; left: 0; pointer-events: none; }
+
+.placed-block {
+  position: absolute; border-radius: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  overflow: hidden;
+  animation: popIn 0.26s cubic-bezier(0.34,1.56,0.64,1) both;
+  transition: box-shadow 0.2s; pointer-events: auto;
+  border: 2px solid rgba(255,255,255,0.18);
+}
+@keyframes popIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+.placed-block::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent 60%);
+  pointer-events: none;
+}
+.placed-block:hover { z-index: 10; box-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+.placed-block.optimal-block {
+  border: 2px dashed var(--accent-green) !important;
+  
+}
+
+.pb-need {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.48rem;
+  color: rgba(255,255,255,0.6); z-index: 1;
+}
+
+.drop-ghost {
+  position: absolute; pointer-events: none; opacity: 0;
+  border: 2px dashed rgba(30,158,255,0.7); border-radius: 4px;
+  background: rgba(30,158,255,0.06); transition: opacity 0.1s; z-index: 20;
+}
+.drop-ghost.show { opacity: 1; }
+.drop-ghost.invalid { border-color: rgba(255,69,96,0.75); background: rgba(255,69,96,0.07); }
+
+.drop-message {
+  margin-top: 0.65rem;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.6rem;
+  letter-spacing: 0.06em; color: var(--accent-red); text-align: center;
+  min-height: 1.1rem; opacity: 0; transition: opacity 0.25s;
+}
+.drop-message.show { opacity: 1; }
+
+/* Score Panel */
+.score-stat { margin-bottom: 1.1rem; }
+.ss-label {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.52rem;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--text-muted); opacity: 1; margin-bottom: 0.2rem;
+}
+.ss-val {
+  font-family: 'Teko', sans-serif; font-size: 1.8rem; font-weight: 700;
+  color: #ffffff; line-height: 1; transition: color 0.3s;
+}
+.ss-track {
+  height: 3px; background: var(--bg-base); border-radius: 2px;
+  margin-top: 0.3rem; overflow: hidden;
+}
+.ss-fill {
+  height: 100%; background: var(--accent-cyan); border-radius: 2px;
+  width: 0%; transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.ss-fill-space { background: var(--accent-green); }
+
+.final-score-box {
+  background: var(--bg-base); border: 1px solid var(--border);
+  border-radius: 5px; padding: 0.75rem; margin-bottom: 1rem;
+  text-align: center; position: relative; overflow: hidden;
+}
+.final-score-box::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(30,158,255,0.04), transparent); pointer-events: none;
+}
+.fsb-label {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.51rem;
+  letter-spacing: 0.22em; color: var(--accent-cyan); margin-bottom: 0.2rem;
+}
+.fsb-val {
+  font-family: 'Teko', sans-serif; font-size: 2.2rem; font-weight: 700;
+  color: var(--accent-cyan); line-height: 1; 
+}
+.fsb-formula {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.47rem;
+  color: #2e5a8a; margin-top: 0.3rem; letter-spacing: 0.06em;
+}
+
+.btn-optimal {
+  width: 100%; background: transparent;
+  border: 1px solid var(--accent-green); color: var(--accent-green);
+  border-radius: 4px; padding: 0.65rem;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.58rem; letter-spacing: 0.12em;
+  cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.btn-optimal:hover {
+  background: rgba(0,229,255,0.08); 
+}
+
+.optimal-box {
+  background: var(--bg-base); border: 1px solid rgba(0,229,255,0.25);
+  border-radius: 5px; padding: 0.75rem;
+  animation: fadeUp 0.3s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.ob-title {
+  font-family: 'Share Tech Mono', monospace; font-size: 0.54rem;
+  letter-spacing: 0.18em; color: var(--accent-green);
+  text-transform: uppercase; margin-bottom: 0.6rem;
+}
+.ob-row {
+  display: flex; justify-content: space-between;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.56rem;
+  color: var(--text-muted); opacity: 1; padding: 0.22rem 0; border-bottom: 1px solid var(--border);
+}
+.ob-row span:last-child { color: var(--text-primary); }
+.ob-highlight span:last-child { color: var(--accent-green); }
+.ob-yours span:last-child { color: var(--accent-cyan); }
+.ob-delta span:last-child { color: var(--accent-yellow); }
+.ob-verdict {
+  font-family: 'Teko', sans-serif; font-size: 1rem; font-weight: 600;
+  text-align: center; margin-top: 0.6rem; letter-spacing: 0.06em; line-height: 1.4;
+}
+
+/* Tooltip */
+.item-tooltip {
+  position: fixed;
+  background: var(--bg-panel); border: 1px solid var(--accent-cyan);
+  border-radius: 5px; padding: 0.55rem 0.75rem;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.58rem;
+  color: var(--text-primary); pointer-events: none; opacity: 0;
+  transition: opacity 0.15s; z-index: 9999; max-width: 165px;
+  line-height: 1.8; box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+}
+.item-tooltip.show { opacity: 1; }
+.tt-title {
+  font-family: 'Teko', sans-serif; font-size: 1rem; font-weight: 600;
+  color: var(--accent-cyan); line-height: 1.1; margin-bottom: 0.2rem;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  :root { --cell: 37px; }
+  .game-layout { grid-template-columns: 190px 1fr 220px; gap: 0.75rem; padding: 0.75rem; }
+}
+@media (max-width: 920px) {
+  :root { --cell: 29px; }
+  .game-layout { grid-template-columns: 1fr 1fr; }
+  .suitcase-panel { grid-column: 1 / -1; }
+  .custom-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  :root { --cell: 24px; }
+  .game-layout { grid-template-columns: 1fr; padding: 0.5rem; }
+  .suitcase-panel { grid-column: 1; }
+  .site-header, .page-header, .game-header { padding: 0.5rem 0.75rem; }
+}
+
+/* Utility */
+@keyframes numFlash {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.12); color: var(--accent-yellow); }
+}
+.flash { animation: numFlash 0.28s ease; }
+
+  
+/* ── Step-by-step animation controls ── */
+.optimal-btn-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.btn-optimal {
+  margin-bottom: 0 !important;
+  font-size: 0.54rem !important;
+  padding: 0.6rem 0.4rem !important;
+}
+.btn-stepwise {
+  width: 100%; background: transparent;
+  border: 1px solid var(--accent-cyan); color: var(--accent-cyan);
+  border-radius: 4px; padding: 0.6rem 0.4rem;
+  font-family: 'Share Tech Mono', monospace; font-size: 0.54rem; letter-spacing: 0.1em;
+  cursor: pointer; transition: background 0.2s, box-shadow 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+}
+.btn-stepwise:hover {
+  background: rgba(56,182,255,0.1);
+  
+}
+.btn-stepwise.sw-active {
+  background: rgba(56,182,255,0.15);
+  border-color: #38b6ff;
+  
+  color: #ffffff;
+}
+
+.stepwise-controls {
+  background: var(--bg-base);
+  border: 1px solid rgba(56,182,255,0.3);
+  border-radius: 5px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  animation: fadeUp 0.3s ease both;
+}
+
+.sw-status {
+  font-family: 'Teko', sans-serif;
+  font-size: 1rem; font-weight: 700;
+  color: var(--accent-cyan);
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-bottom: 0.5rem;
+  
+  min-height: 1.3rem;
+  transition: color 0.3s;
+}
+
+.sw-progress-wrap {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.35rem;
+}
+.sw-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+  border-radius: 2px;
+  width: 0%;
+  transition: width 0.3s ease;
+  
+}
+
+.sw-step-info {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.54rem;
+  color: #7ab8e8;
+  text-align: center;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.sw-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+.sw-btn {
+  background: transparent;
+  border: 1px solid var(--border-bright);
+  color: #90b8e0;
+  border-radius: 3px;
+  padding: 0.35rem 0.2rem;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.sw-btn:hover:not([disabled]) {
+  background: rgba(56,182,255,0.1);
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+}
+.sw-btn[disabled] { opacity: 0.3; cursor: not-allowed; }
+.sw-btn-play {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+.sw-btn-play.playing {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+}
+
+.sw-speed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.sw-speed-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.5rem;
+  color: #7ab8e8;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+.sw-speed-range {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--accent-cyan) 0%, var(--accent-cyan) 35%, var(--border) 35%);
+  outline: none;
+  cursor: pointer;
+}
+.sw-speed-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  border: 2px solid var(--bg-base);
+  
+  cursor: pointer;
+}
+.sw-speed-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.5rem;
+  color: var(--accent-cyan);
+  min-width: 28px;
+  text-align: right;
+}
+
+/* Item scanning highlight – glows on grid during animation */
+.grid-cell.cell-scanning {
+  background: rgba(56,182,255,0.06);
+  border-color: rgba(56,182,255,0.25);
+  transition: background 0.05s, border-color 0.05s;
+}
+.grid-cell.cell-scan-target {
+  background: rgba(56,182,255,0.18);
+  border-color: var(--accent-cyan);
+}
+
+/* Placed block entering during step-by-step */
+.placed-block.sw-entering {
+  animation: swEnter 0.5s cubic-bezier(0.34,1.56,0.64,1) both !important;
+}
+@keyframes swEnter {
+  0%   { transform: scale(0); opacity: 0;  }
+  60%  { transform: scale(1.08); opacity: 1;  }
+  100% { transform: scale(1); opacity: 1;  }
+}
+
+/* Density badge shown on each item card during step-by-step */
+.density-badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.48rem;
+  color: var(--accent-yellow);
+  background: rgba(168,216,255,0.1);
+  border: 1px solid rgba(168,216,255,0.2);
+  padding: 0.08rem 0.3rem;
+  border-radius: 2px;
+  margin-top: 0.15rem;
+  display: none;
+  letter-spacing: 0.04em;
+}
+.density-badge.show { display: block; }
+.item-card.sw-current {
+  border-color: var(--accent-cyan) !important;
+  
+}
+.item-card.sw-done {
+  border-color: var(--accent-green) !important;
+  opacity: 0.5;
+}
+.item-card.sw-skipped {
+  border-color: var(--accent-orange) !important;
+  opacity: 0.4;
+}
+
+</style>
+</head>
+<body>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 – HOME / MODE SELECT
+  ══════════════════════════════════════ -->
+  <div class="screen" id="screen-home">
+    <div class="home-bg"></div>
+
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-icon">✦</span>
+        <span class="brand-name">PACK<span class="brand-accent">MASTER</span></span>
+        <span class="brand-tag">Optimizer v2.0</span>
+      </div>
+    </header>
+    <div class="header-ticker">
+      <span>PACK SMARTER · BEAT THE ALGORITHM · MAXIMIZE EFFICIENCY · GAME MODE · CUSTOM MODE · DRAG &amp; DROP · GREEDY ALGORITHM ·&nbsp;</span>
+      <span aria-hidden="true">PACK SMARTER · BEAT THE ALGORITHM · MAXIMIZE EFFICIENCY · GAME MODE · CUSTOM MODE · DRAG &amp; DROP · GREEDY ALGORITHM ·&nbsp;</span>
+    </div>
+
+    <main class="home-main">
+      <div>
+        <p class="hero-eyebrow">▸ Intelligent Luggage Management System</p>
+        <h1 class="hero-title">PACK <span class="hl">SMARTER.</span><br/>TRAVEL <span class="hl2">BETTER.</span></h1>
+        <p class="hero-sub">
+          Drag · Arrange · Optimize · Compare<br/>
+          Beat the algorithm — or let it guide you.
+        </p>
+      </div>
+
+      <div class="mode-cards">
+        <div class="mode-card" id="btn-game-mode">
+          <div class="mode-card-icon">🎮</div>
+          <div class="mode-title">GAME MODE</div>
+          <p class="mode-desc">Pack 5 predefined items into your suitcase. Maximize your score and challenge the greedy optimizer algorithm.</p>
+          <ul class="mode-items-preview">
+            <li><span class="pip pip-1"></span>Shoes · 2×2 · Need 6</li>
+            <li><span class="pip pip-2"></span>Laptop · 3×2 · Need 10</li>
+            <li><span class="pip pip-3"></span>Jacket · 3×3 · Need 5</li>
+            <li><span class="pip pip-4"></span>Camera · 2×2 · Need 7</li>
+            <li><span class="pip pip-5"></span>Toiletries · 2×1 · Need 4</li>
+          </ul>
+          <button class="mode-cta">START GAME <span>→</span></button>
+        </div>
+
+        <div class="mode-card mode-card-custom" id="btn-custom-mode">
+          <div class="mode-card-icon">✏️</div>
+          <div class="mode-title">CUSTOM MODE</div>
+          <p class="mode-desc">Define your own items with custom dimensions and priority values. Build your ideal packing list, then start packing.</p>
+          <div class="custom-preview-box">
+            <div class="cpb-row"><span>Item Name</span><span class="cpb-val">Your item…</span></div>
+            <div class="cpb-row"><span>Width × Height</span><span class="cpb-val">2 × 3</span></div>
+            <div class="cpb-row"><span>Priority</span><span class="cpb-val">1 – 20</span></div>
+          </div>
+          <button class="mode-cta mode-cta-custom">CREATE ITEMS <span>→</span></button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 – CUSTOM ITEM BUILDER
+  ══════════════════════════════════════ -->
+  <div class="screen hidden" id="screen-custom">
+    <header class="page-header">
+      <button class="back-btn" data-target="screen-home">← Back</button>
+      <div class="brand brand-sm">
+        <span class="brand-icon">✦</span>
+        <span class="brand-name">PACK<span class="brand-accent">MASTER</span></span>
+      </div>
+      <div class="header-step">STEP 1 OF 2 — BUILD YOUR LIST</div>
+    </header>
+
+    <div class="custom-layout">
+      <!-- Form -->
+      <div class="custom-form-panel">
+        <h2 class="panel-heading">ADD AN ITEM</h2>
+        <p class="panel-sub">Fill in the details and click Add Item.</p>
+
+        <div class="form-group">
+          <label class="form-label">Item Name</label>
+          <input class="form-input" id="ci-name" type="text" placeholder="e.g. Laptop" maxlength="24"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Width <span class="form-hint">(cols 1–8)</span></label>
+            <input class="form-input" id="ci-width" type="number" placeholder="1–8" min="1" max="8"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Height <span class="form-hint">(rows 1–8)</span></label>
+            <input class="form-input" id="ci-height" type="number" placeholder="1–8" min="1" max="8"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority (Need Value)</label>
+          <div class="priority-slider-wrap">
+            <input class="form-range" id="ci-priority" type="range" min="1" max="20" value="5"/>
+            <span class="priority-val" id="ci-priority-val">5</span>
+          </div>
+        </div>
+
+        <div class="form-error" id="form-error"></div>
+        <button class="btn-add" id="btn-add-item">＋ ADD ITEM</button>
+      </div>
+
+      <!-- List -->
+      <div class="custom-list-panel">
+        <div class="list-header">
+          <h2 class="panel-heading">PACKING LIST</h2>
+          <span class="item-count-badge" id="custom-count">0 ITEMS</span>
+        </div>
+        <div class="custom-items-list" id="custom-items-list">
+          <div class="empty-state" id="custom-empty">
+            <span class="empty-icon">📋</span>
+            <p>No items yet. Add some above.</p>
+          </div>
+        </div>
+        <div class="list-footer">
+          <button class="btn-start-packing" id="btn-start-custom" disabled>
+            START PACKING →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 – PACKING GAME
+  ══════════════════════════════════════ -->
+  <div class="screen hidden" id="screen-game">
+    <header class="game-header">
+      <button class="back-btn" id="game-back-btn">← Back</button>
+      <div class="brand brand-sm">
+        <span class="brand-icon">✦</span>
+        <span class="brand-name">PACK<span class="brand-accent">MASTER</span></span>
+      </div>
+      <div class="game-header-scores">
+        <div class="hchip">
+          <span class="hchip-label">NEED</span>
+          <span class="hchip-val" id="h-need">0</span>
+        </div>
+        <div class="hchip">
+          <span class="hchip-label">SPACE</span>
+          <span class="hchip-val" id="h-space">0%</span>
+        </div>
+        <div class="hchip hchip-score">
+          <span class="hchip-label">SCORE</span>
+          <span class="hchip-val" id="h-score">0.00</span>
+        </div>
+      </div>
+      <button class="btn-icon-reset" id="reset-btn">↺ RESET</button>
+    </header>
+
+    <div class="game-layout">
+
+      <!-- LEFT: Inventory -->
+      <aside class="game-panel items-panel">
+        <div class="panel-title-row">
+          <h3 class="game-panel-title">📦 INVENTORY</h3>
+          <span class="packed-status" id="packed-status">0 packed</span>
+        </div>
+        <div class="game-items-list" id="game-items-list"></div>
+        <div class="panel-hint-text">DRAG ITEMS → DROP ON GRID</div>
+      </aside>
+
+      <!-- CENTER: Suitcase -->
+      <section class="game-panel suitcase-panel">
+        <div class="suitcase-label-row">
+          <div class="suitcase-label">🧳 10 × 10 SUITCASE GRID</div>
+          <div class="suitcase-cells-used" id="cells-used">0 / 100 CELLS USED</div>
+        </div>
+        <div class="suitcase-outer">
+          <div class="suitcase-handle-bar"></div>
+          <div class="suitcase-frame">
+            <div class="suitcase-grid" id="suitcase-grid"></div>
+            <div class="items-overlay" id="items-overlay"></div>
+            <div class="drop-ghost" id="drop-ghost"></div>
+          </div>
+          <div class="suitcase-locks">
+            <div class="lock"></div>
+            <div class="lock"></div>
+          </div>
+        </div>
+        <div class="drop-message" id="drop-message"></div>
+      </section>
+
+      <!-- RIGHT: Stats -->
+      <aside class="game-panel score-panel">
+        <div class="panel-title-row">
+          <h3 class="game-panel-title">📊 LIVE STATS</h3>
+        </div>
+
+        <div class="score-stat">
+          <div class="ss-label">TOTAL NEED VALUE</div>
+          <div class="ss-val" id="s-need">0</div>
+          <div class="ss-track"><div class="ss-fill" id="f-need"></div></div>
+        </div>
+        <div class="score-stat">
+          <div class="ss-label">SPACE UTILIZATION</div>
+          <div class="ss-val" id="s-space">0%</div>
+          <div class="ss-track"><div class="ss-fill ss-fill-space" id="f-space"></div></div>
+        </div>
+        <div class="score-stat">
+          <div class="ss-label">ITEMS PACKED</div>
+          <div class="ss-val" id="s-items">0 / –</div>
+        </div>
+
+        <div class="final-score-box">
+          <div class="fsb-label">FINAL SCORE</div>
+          <div class="fsb-val" id="s-score">0.00</div>
+          <div class="fsb-formula">Need + (Utilization × 20)</div>
+        </div>
+
+        <div class="optimal-btn-group">
+          <button class="btn-optimal" id="btn-optimal">
+            ◈ SHOW OPTIMAL
+          </button>
+          <button class="btn-stepwise" id="btn-stepwise">
+            ▶ STEP-BY-STEP
+          </button>
+        </div>
+
+        <!-- Step-by-step control bar (hidden until animation starts) -->
+        <div class="stepwise-controls" id="stepwise-controls" style="display:none">
+          <div class="sw-status" id="sw-status">READY</div>
+          <div class="sw-progress-wrap">
+            <div class="sw-progress-bar" id="sw-progress-bar"></div>
+          </div>
+          <div class="sw-step-info" id="sw-step-info">Step 0 / 0</div>
+          <div class="sw-btn-row">
+            <button class="sw-btn" id="sw-prev">◀ PREV</button>
+            <button class="sw-btn sw-btn-play" id="sw-play">⏸ PAUSE</button>
+            <button class="sw-btn" id="sw-next">NEXT ▶</button>
+          </div>
+          <div class="sw-speed-row">
+            <span class="sw-speed-label">SPEED</span>
+            <input type="range" class="sw-speed-range" id="sw-speed" min="200" max="2000" value="800" step="200"/>
+            <span class="sw-speed-val" id="sw-speed-val">0.8s</span>
+          </div>
+        </div>
+
+        <div class="optimal-box" id="optimal-box" style="display:none">
+          <div class="ob-title">⚡ ALGORITHM VS YOU</div>
+          <div class="ob-row"><span>Optimal Need</span><span id="ob-need">–</span></div>
+          <div class="ob-row"><span>Optimal Space</span><span id="ob-space">–</span></div>
+          <div class="ob-row ob-highlight"><span>Optimal Score</span><span id="ob-score">–</span></div>
+          <div class="ob-row ob-yours"><span>Your Score</span><span id="ob-yours">–</span></div>
+          <div class="ob-row ob-delta"><span>Difference</span><span id="ob-delta">–</span></div>
+          <div class="ob-verdict" id="ob-verdict"></div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="item-tooltip" id="tooltip"></div>
+
+  <script>
+/**
+ * ============================================================
+ * PackMaster – script.js
+ * Gamified Suitcase Packing Optimizer
+ *
+ * Contents:
+ *  §1  Constants & item catalogue
+ *  §2  Application state
+ *  §3  Screen / navigation helpers
+ *  §4  Home screen
+ *  §5  Custom item builder (Screen 2)
+ *  §6  Game screen initialisation (Screen 3)
+ *  §7  Suitcase grid builder
+ *  §8  Item card builder
+ *  §9  Drag-and-drop engine
+ *  §10 Placement & overlap detection
+ *  §11 Scoring system
+ *  §12 Greedy optimal algorithm
+ *  §13 UI helpers (toast, tooltip, bars, reset)
+ *  §14 Bootstrap
+ * ============================================================
+ */
+
+/* ─────────────────────────────────────────────────────
+   §1  CONSTANTS & ITEM CATALOGUE
+───────────────────────────────────────────────────── */
+
+const GRID_COLS = 10;
+const GRID_ROWS = 10;
+const GRID_AREA = 100;
+
+/** Fixed colour palette (cycles for custom items beyond 5) */
+const ITEM_COLORS = [
+  '#d64c2a',  // terracotta
+  '#2a6dd9',  // cobalt
+  '#2e8b57',  // forest
+  '#9b3eb8',  // amethyst
+  '#1a9e9e',  // teal
+  '#c47a1e',  // gold
+  '#c42e6e',  // ruby
+  '#3a7a3a',  // moss
+  '#7a3a7a',  // plum
+  '#3a5a7a',  // slate
+];
+
+/** Predefined items for Game Mode */
+const PREDEFINED_ITEMS = [
+  { id: 'shoes',      name: 'Shoes',      emoji: '👟', w: 2, h: 2, need: 6  },
+  { id: 'laptop',     name: 'Laptop',     emoji: '💻', w: 3, h: 2, need: 10 },
+  { id: 'jacket',     name: 'Jacket',     emoji: '🧥', w: 3, h: 3, need: 5  },
+  { id: 'camera',     name: 'Camera',     emoji: '📷', w: 2, h: 2, need: 7  },
+  { id: 'toiletries', name: 'Toiletries', emoji: '🧴', w: 2, h: 1, need: 4  },
+];
+
+/* ─────────────────────────────────────────────────────
+   §2  APPLICATION STATE
+───────────────────────────────────────────────────── */
+
+const state = {
+  /** 'game' | 'custom' – which mode was selected */
+  mode: 'game',
+
+  /** Array of item definitions currently active in the game */
+  items: [],
+
+  /**
+   * 2D grid: grid[row][col] = null (empty) or itemId (occupied)
+   * Used for O(w×h) collision detection.
+   */
+  grid: [],
+
+  /** Placements made by user: [{ itemId, row, col }] */
+  placed: [],
+
+  /** Cached optimal solution from greedy algorithm */
+  optimalSolution: null,
+
+  /** Custom items entered by the user (before starting game) */
+  customItems: [],
+  customColorIndex: 0,
+
+  /** Active drag: { itemId, itemDef } */
+  drag: { active: false, itemId: null, itemDef: null },
+};
+
+/* ─────────────────────────────────────────────────────
+   §3  SCREEN / NAVIGATION HELPERS
+───────────────────────────────────────────────────── */
+
+/** Show one screen, hide all others */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.toggle('hidden', s.id !== id);
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   §4  HOME SCREEN
+───────────────────────────────────────────────────── */
+
+function initHome() {
+  document.getElementById('btn-game-mode').addEventListener('click', () => {
+    state.mode = 'game';
+    startGame(PREDEFINED_ITEMS.map((item, i) => ({
+      ...item,
+      color: ITEM_COLORS[i % ITEM_COLORS.length],
+    })));
+  });
+
+  document.getElementById('btn-custom-mode').addEventListener('click', () => {
+    state.mode = 'custom';
+    state.customItems = [];
+    state.customColorIndex = 0;
+    renderCustomList();
+    showScreen('screen-custom');
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   §5  CUSTOM ITEM BUILDER
+───────────────────────────────────────────────────── */
+
+function initCustomBuilder() {
+  const priorityInput = document.getElementById('ci-priority');
+  const priorityVal   = document.getElementById('ci-priority-val');
+
+  // Update priority display and slider gradient
+  priorityInput.addEventListener('input', () => {
+    const v = priorityInput.value;
+    priorityVal.textContent = v;
+    const pct = ((v - 1) / 19) * 100;
+    priorityInput.style.setProperty('--pct', `${pct}%`);
+  });
+
+  // Add item
+  document.getElementById('btn-add-item').addEventListener('click', addCustomItem);
+
+  // Allow Enter key on text field
+  document.getElementById('ci-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addCustomItem();
+  });
+
+  // Start packing with custom items
+  document.getElementById('btn-start-custom').addEventListener('click', () => {
+    if (state.customItems.length === 0) return;
+    startGame([...state.customItems]);
+  });
+
+  // Back button
+  document.querySelector('#screen-custom .back-btn')
+    .addEventListener('click', () => showScreen('screen-home'));
+}
+
+function addCustomItem() {
+  const nameEl   = document.getElementById('ci-name');
+  const widthEl  = document.getElementById('ci-width');
+  const heightEl = document.getElementById('ci-height');
+  const prioEl   = document.getElementById('ci-priority');
+  const errEl    = document.getElementById('form-error');
+
+  const name   = nameEl.value.trim();
+  const width  = parseInt(widthEl.value, 10);
+  const height = parseInt(heightEl.value, 10);
+  const need   = parseInt(prioEl.value, 10);
+
+  // Validation
+  errEl.textContent = '';
+  if (!name)                        { errEl.textContent = 'Please enter an item name.'; return; }
+  if (!width  || width  < 1 || width  > 8) { errEl.textContent = 'Width must be 1–8.'; return; }
+  if (!height || height < 1 || height > 8) { errEl.textContent = 'Height must be 1–8.'; return; }
+  if (width * height > 64)          { errEl.textContent = 'Item too large (max area 64).'; return; }
+
+  const color = ITEM_COLORS[state.customColorIndex % ITEM_COLORS.length];
+  state.customColorIndex++;
+
+  const item = {
+    id:    `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    name,
+    emoji: '📦',
+    w: width,
+    h: height,
+    need,
+    color,
+  };
+
+  state.customItems.push(item);
+  renderCustomList();
+
+  // Clear form
+  nameEl.value   = '';
+  widthEl.value  = '';
+  heightEl.value = '';
+  prioEl.value   = '5';
+  document.getElementById('ci-priority-val').textContent = '5';
+  prioEl.style.setProperty('--pct', '21%');
+  nameEl.focus();
+}
+
+function renderCustomList() {
+  const list    = document.getElementById('custom-items-list');
+  const empty   = document.getElementById('custom-empty');
+  const count   = document.getElementById('custom-count');
+  const startBtn = document.getElementById('btn-start-custom');
+
+  count.textContent = `${state.customItems.length} item${state.customItems.length !== 1 ? 's' : ''}`;
+  startBtn.disabled = state.customItems.length === 0;
+
+  if (state.customItems.length === 0) {
+    list.innerHTML = '';
+    list.appendChild(empty);
+    return;
+  }
+
+  list.innerHTML = '';
+  state.customItems.forEach((item, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'custom-item-chip';
+    chip.style.setProperty('--item-color', item.color);
+
+    chip.innerHTML = `
+      <div class="chip-name">${item.emoji} ${item.name}</div>
+      <div class="chip-meta">${item.w}×${item.h}</div>
+      <div class="chip-need">Need ${item.need}</div>
+      <button class="chip-del" data-idx="${idx}" title="Remove">✕</button>
+    `;
+
+    chip.querySelector('.chip-del').addEventListener('click', e => {
+      state.customItems.splice(parseInt(e.target.dataset.idx, 10), 1);
+      renderCustomList();
+    });
+
+    list.appendChild(chip);
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   §6  GAME SCREEN INITIALISATION
+───────────────────────────────────────────────────── */
+
+/**
+ * Entry point for starting a game (both modes).
+ * @param {Array} items – array of item definition objects with color already set
+ */
+function startGame(items) {
+  // Assign sequential colors if not already set
+  items.forEach((item, i) => {
+    if (!item.color) item.color = ITEM_COLORS[i % ITEM_COLORS.length];
+  });
+
+  // Copy items into state
+  state.items = items;
+
+  // Reset game state
+  state.grid    = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+  state.placed  = [];
+  state.optimalSolution = null;
+  state.drag    = { active: false, itemId: null, itemDef: null };
+
+  // Build UI
+  buildSuitcaseGrid();
+  buildItemCards();
+  updateScores();
+
+  // Hide optimal box
+  document.getElementById('optimal-box').style.display = 'none';
+  // Reset stepwise
+  swStop();
+  document.getElementById('stepwise-controls').style.display = 'none';
+  document.getElementById('btn-stepwise').classList.remove('sw-active');
+  sw.steps = []; sw.current = -1;
+  document.getElementById('drop-message').textContent   = '';
+  document.getElementById('drop-message').classList.remove('show');
+
+  // Wire game-specific buttons
+  document.getElementById('btn-optimal').onclick  = showOptimalPacking;
+  document.getElementById('btn-stepwise').onclick = () => {
+    // If already running, toggle play/pause; else start fresh
+    if (document.getElementById('stepwise-controls').style.display !== 'none') {
+      swTogglePlay();
+    } else {
+      swStart();
+      swUpdateUI();
+      document.getElementById('sw-play').textContent = '⏸ PAUSE';
+      document.getElementById('sw-play').classList.add('playing');
+    }
+  };
+  document.getElementById('sw-play').onclick = swTogglePlay;
+  document.getElementById('sw-prev').onclick = () => {
+    if (sw.playing) { clearInterval(sw.timer); sw.playing = false; swUpdateUI(); }
+    swStepBack();
+  };
+  document.getElementById('sw-next').onclick = () => {
+    if (sw.playing) { clearInterval(sw.timer); sw.playing = false; swUpdateUI(); }
+    swStepForward();
+  };
+  // Speed slider
+  const speedSlider = document.getElementById('sw-speed');
+  const speedVal    = document.getElementById('sw-speed-val');
+  speedSlider.addEventListener('input', () => {
+    // Slider goes 200→2000; we invert so left=fast, right=slow
+    sw.speed = parseInt(speedSlider.value, 10);
+    speedVal.textContent = `${(sw.speed / 1000).toFixed(1)}s`;
+    const pct = ((speedSlider.value - 200) / 1800) * 100;
+    speedSlider.style.background = `linear-gradient(to right, var(--accent-cyan) 0%, var(--accent-cyan) ${pct}%, var(--border) ${pct}%)`;
+    if (sw.playing) swScheduleNext(); // restart interval with new speed
+  });
+  document.getElementById('reset-btn').onclick    = resetGame;
+  document.getElementById('game-back-btn').onclick = () => {
+    showScreen(state.mode === 'custom' ? 'screen-custom' : 'screen-home');
+  };
+
+  // Update stats header items count
+  document.getElementById('s-items').textContent = `0 / ${items.length}`;
+
+  showScreen('screen-game');
+
+  // Pre-compute optimal in background
+  setTimeout(() => { state.optimalSolution = computeOptimal(); }, 100);
+}
+
+/* ─────────────────────────────────────────────────────
+   §7  SUITCASE GRID BUILDER
+───────────────────────────────────────────────────── */
+
+function buildSuitcaseGrid() {
+  const gridEl   = document.getElementById('suitcase-grid');
+  const overlayEl = document.getElementById('items-overlay');
+  const ghostEl  = document.getElementById('drop-ghost');
+
+  // Clear
+  gridEl.innerHTML   = '';
+  overlayEl.innerHTML = '';
+  ghostEl.style.cssText = 'opacity:0;';
+
+  // Create 100 cells
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      const cell = document.createElement('div');
+      cell.className       = 'grid-cell';
+      cell.dataset.row     = r;
+      cell.dataset.col     = c;
+      gridEl.appendChild(cell);
+    }
+  }
+
+  // Set up drop zone
+  initDropZone(gridEl, ghostEl, overlayEl);
+}
+
+/* ─────────────────────────────────────────────────────
+   §8  ITEM CARD BUILDER
+───────────────────────────────────────────────────── */
+
+function buildItemCards() {
+  const list = document.getElementById('game-items-list');
+  list.innerHTML = '';
+
+  state.items.forEach(item => {
+    const card = document.createElement('div');
+    card.className   = 'item-card';
+    card.id          = `icard-${item.id}`;
+    card.draggable   = true;
+    card.style.setProperty('--item-color', item.color);
+
+    // Mini preview cells
+    let previewHTML = '';
+    for (let i = 0; i < item.w * item.h; i++) {
+      previewHTML += '<div class="ic-preview-cell"></div>';
+    }
+
+    card.innerHTML = `
+      <div class="ic-name">${item.emoji} ${item.name}</div>
+      <div class="ic-meta">
+        <span class="ic-dim">${item.w}×${item.h}</span>
+        <span class="ic-need-badge">Need ${item.need}</span>
+      </div>
+      <div class="ic-preview"
+           style="grid-template-columns: repeat(${item.w}, 7px);
+                  grid-template-rows: repeat(${item.h}, 5px);">
+        ${previewHTML}
+      </div>
+    `;
+
+    card.addEventListener('dragstart', e => onDragStart(e, item));
+    card.addEventListener('dragend',   onDragEnd);
+
+    // Tooltip
+    card.addEventListener('mouseenter', e => showTip(e, item));
+    card.addEventListener('mousemove',  moveTip);
+    card.addEventListener('mouseleave', hideTip);
+
+    list.appendChild(card);
+  });
+}
+
+/* ─────────────────────────────────────────────────────
+   §9  DRAG-AND-DROP ENGINE
+───────────────────────────────────────────────────── */
+
+/** Read CSS variable --cell as number */
+function cellPx() {
+  return parseInt(
+    getComputedStyle(document.documentElement).getPropertyValue('--cell').trim(), 10
+  ) || 42;
+}
+
+/** Gap in px */
+const GAP_PX = 2;
+
+function onDragStart(e, item) {
+  // Don't allow dragging already-placed items
+  if (state.placed.some(p => p.itemId === item.id)) {
+    e.preventDefault();
+    return;
+  }
+
+  state.drag = { active: true, itemId: item.id, itemDef: item };
+
+  // Invisible drag image
+  const phantom = document.createElement('div');
+  phantom.style.cssText = 'position:fixed;top:-9999px;';
+  document.body.appendChild(phantom);
+  e.dataTransfer.setDragImage(phantom, 0, 0);
+  setTimeout(() => phantom.remove(), 0);
+
+  e.dataTransfer.effectAllowed = 'move';
+  document.getElementById(`icard-${item.id}`)?.classList.add('dragging');
+}
+
+function onDragEnd() {
+  state.drag = { active: false, itemId: null, itemDef: null };
+  document.querySelectorAll('.item-card.dragging').forEach(c => c.classList.remove('dragging'));
+  hideGhost();
+  clearHighlights();
+}
+
+function initDropZone(gridEl, ghostEl, overlayEl) {
+  gridEl.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!state.drag.active) return;
+
+    const pos = gridPosFromEvent(e, gridEl);
+    if (pos.row === null) return;
+
+    const valid = canPlace(state.drag.itemDef, pos.row, pos.col);
+    showGhost(ghostEl, pos.row, pos.col, state.drag.itemDef, valid);
+    highlightCells(pos.row, pos.col, state.drag.itemDef, valid);
+  });
+
+  gridEl.addEventListener('dragleave', e => {
+    if (!gridEl.contains(e.relatedTarget)) {
+      hideGhost();
+      clearHighlights();
+    }
+  });
+
+  gridEl.addEventListener('drop', e => {
+    e.preventDefault();
+    if (!state.drag.active) return;
+
+    hideGhost();
+    clearHighlights();
+
+    const pos = gridPosFromEvent(e, gridEl);
+    if (pos.row === null) {
+      toast('Drop directly on the suitcase grid');
+      return;
+    }
+
+    const item = state.drag.itemDef;
+    if (!item) return;
+
+    if (!fitsInBounds(item, pos.row, pos.col)) {
+      toast(`✕ ${item.name} exceeds grid boundaries`);
+      return;
+    }
+    if (!cellsFree(item, pos.row, pos.col)) {
+      toast(`✕ Overlap detected — try a different spot`);
+      return;
+    }
+
+    placeItem(item, pos.row, pos.col);
+  });
+}
+
+/**
+ * Convert a pointer event to grid { row, col }.
+ * Returns { row: null, col: null } if outside bounds.
+ */
+function gridPosFromEvent(e, gridEl) {
+  const rect   = gridEl.getBoundingClientRect();
+  const stride = cellPx() + GAP_PX;
+
+  const col = Math.floor((e.clientX - rect.left)  / stride);
+  const row = Math.floor((e.clientY - rect.top) / stride);
+
+  if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS)
+    return { row: null, col: null };
+
+  return { row, col };
+}
+
+/* ─────────────────────────────────────────────────────
+   §10  PLACEMENT & OVERLAP DETECTION
+───────────────────────────────────────────────────── */
+
+/** True if the item's footprint stays within 10×10 */
+function fitsInBounds(item, row, col) {
+  return row + item.h <= GRID_ROWS && col + item.w <= GRID_COLS;
+}
+
+/**
+ * True if every cell in the item's footprint is free.
+ * Uses the state.grid 2D array — O(w × h).
+ * @param {string} [excludeId] – ignore an existing item's cells (for re-placement)
+ */
+function cellsFree(item, row, col, excludeId = null) {
+  for (let r = row; r < row + item.h; r++) {
+    for (let c = col; c < col + item.w; c++) {
+      if (state.grid[r][c] !== null && state.grid[r][c] !== excludeId)
+        return false;
+    }
+  }
+  return true;
+}
+
+/** Combined validity check */
+function canPlace(item, row, col) {
+  return fitsInBounds(item, row, col) && cellsFree(item, row, col);
+}
+
+/** Mark cells in the 2D grid as occupied */
+function occupyCells(item, row, col) {
+  for (let r = row; r < row + item.h; r++)
+    for (let c = col; c < col + item.w; c++)
+      state.grid[r][c] = item.id;
+}
+
+/**
+ * Place an item: update state, 2D grid, and DOM.
+ * @param {boolean} [isOptimal] – renders as optimal overlay if true
+ */
+function placeItem(item, row, col, isOptimal = false) {
+  occupyCells(item, row, col);
+
+  if (!isOptimal) {
+    state.placed.push({ itemId: item.id, row, col });
+    document.getElementById(`icard-${item.id}`)?.classList.add('placed');
+  }
+
+  renderPlacedBlock(item, row, col, isOptimal);
+  updateScores();
+}
+
+/** Render a coloured block over the grid cells */
+function renderPlacedBlock(item, row, col, isOptimal = false) {
+  const overlay = document.getElementById('items-overlay');
+  const stride  = cellPx() + GAP_PX;
+
+  const el = document.createElement('div');
+  el.className = `placed-block${isOptimal ? ' optimal-block' : ''}`;
+  el.id        = `pb-${item.id}${isOptimal ? '-opt' : ''}`;
+  el.style.left   = `${col * stride}px`;
+  el.style.top    = `${row * stride}px`;
+  el.style.width  = `${item.w * cellPx() + (item.w - 1) * GAP_PX}px`;
+  el.style.height = `${item.h * cellPx() + (item.h - 1) * GAP_PX}px`;
+  el.style.background = hexAlpha(item.color, isOptimal ? 0.45 : 0.75);
+  el.style.borderColor = item.color;
+
+  el.innerHTML = `
+    <div class="pb-label">${item.emoji} ${item.name}</div>
+    <div class="pb-need">Need ${item.need}</div>
+  `;
+
+  // Tooltip on placed blocks
+  el.addEventListener('mouseenter', e => showTip(e, item));
+  el.addEventListener('mousemove',  moveTip);
+  el.addEventListener('mouseleave', hideTip);
+
+  overlay.appendChild(el);
+}
+
+/* ─────────────────────────────────────────────────────
+   §11  SCORING SYSTEM
+───────────────────────────────────────────────────── */
+
+/**
+ * Compute scores from an array of placements.
+ * @param {Array} placements – array of { itemId, row, col }
+ * @returns {{ totalNeed, spaceUsed, utilization, finalScore }}
+ */
+function calcScores(placements) {
+  const totalNeed = placements.reduce((sum, p) => {
+    const def = state.items.find(i => i.id === p.itemId);
+    return sum + (def ? def.need : 0);
+  }, 0);
+
+  const spaceUsed = placements.reduce((sum, p) => {
+    const def = state.items.find(i => i.id === p.itemId);
+    return sum + (def ? def.w * def.h : 0);
+  }, 0);
+
+  const utilization = spaceUsed / GRID_AREA;             // 0.0–1.0
+  const finalScore  = totalNeed + utilization * 20;       // scoring formula
+
+  return { totalNeed, spaceUsed, utilization, finalScore };
+}
+
+/** Recompute and push all score values to DOM */
+function updateScores() {
+  const { totalNeed, spaceUsed, utilization, finalScore } = calcScores(state.placed);
+
+  const maxNeed  = state.items.reduce((s, i) => s + i.need, 0) || 1;
+  const needPct  = Math.min(100, (totalNeed  / maxNeed) * 100);
+  const spacePct = utilization * 100;
+
+  animVal('s-need',  totalNeed);
+  animVal('s-space', `${spacePct.toFixed(1)}%`);
+  animVal('s-items', `${state.placed.length} / ${state.items.length}`);
+  animVal('s-score', finalScore.toFixed(2));
+  animVal('h-need',  totalNeed);
+  animVal('h-space', `${spacePct.toFixed(1)}%`);
+  animVal('h-score', finalScore.toFixed(2));
+
+  setBar('f-need',  needPct);
+  setBar('f-space', spacePct);
+
+  document.getElementById('packed-status').textContent =
+    `${state.placed.length} packed`;
+
+  document.getElementById('cells-used').textContent =
+    `${spaceUsed} / 100 cells used`;
+}
+
+function setBar(id, pct) {
+  const el = document.getElementById(id);
+  if (el) el.style.width = `${Math.min(100, pct)}%`;
+}
+
+/** Update display value with flash animation if changed */
+function animVal(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (el.textContent !== String(val)) {
+    el.textContent = val;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+}
+
+/* ─────────────────────────────────────────────────────
+   §12  GREEDY OPTIMAL ALGORITHM
+───────────────────────────────────────────────────── */
+
+/**
+ * Greedy 2D bin-packing:
+ *
+ * 1. For each item compute density = need / area.
+ * 2. Sort by density descending (highest value-per-cell first).
+ * 3. For each item, scan every (row, col) from top-left to bottom-right.
+ * 4. Place at the first valid position found.
+ * 5. Skip if no position available.
+ *
+ * @returns {Array} placements: [{ itemId, row, col }]
+ */
+function computeOptimal() {
+  // Fresh grid copy (does not touch state.grid)
+  const algGrid = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+
+  // Sort by density (need / area) descending
+  const sorted = [...state.items]
+    .map(item => ({
+      ...item,
+      area:    item.w * item.h,
+      density: item.need / (item.w * item.h),
+    }))
+    .sort((a, b) => b.density - a.density);
+
+  const placements = [];
+
+  for (const item of sorted) {
+    let bestRow = -1, bestCol = -1;
+
+    // Scan top-left → bottom-right for first fit
+    outer:
+    for (let row = 0; row <= GRID_ROWS - item.h; row++) {
+      for (let col = 0; col <= GRID_COLS - item.w; col++) {
+        let fits = true;
+        for (let r = row; r < row + item.h && fits; r++)
+          for (let c = col; c < col + item.w && fits; c++)
+            if (algGrid[r][c] !== null) fits = false;
+
+        if (fits) { bestRow = row; bestCol = col; break outer; }
+      }
+    }
+
+    if (bestRow >= 0) {
+      // Mark cells in algorithm's grid
+      for (let r = bestRow; r < bestRow + item.h; r++)
+        for (let c = bestCol; c < bestCol + item.w; c++)
+          algGrid[r][c] = item.id;
+
+      placements.push({ itemId: item.id, row: bestRow, col: bestCol });
+    }
+  }
+
+  return placements;
+}
+
+/** Render the optimal solution instantly and display comparison stats */
+function showOptimalPacking() {
+  // Stop any running stepwise animation first
+  swStop();
+
+  if (!state.optimalSolution) {
+    state.optimalSolution = computeOptimal();
+  }
+
+  // Remove any previous optimal overlays
+  document.querySelectorAll('.placed-block.optimal-block').forEach(el => el.remove());
+
+  // Render optimal placements as visual overlays (does NOT modify user state)
+  state.optimalSolution.forEach(p => {
+    const def = state.items.find(i => i.id === p.itemId);
+    if (def) renderPlacedBlock(def, p.row, p.col, true);
+  });
+
+  showComparisonBox();
+}
+
+/** Show the algorithm vs you comparison box */
+function showComparisonBox() {
+  if (!state.optimalSolution) return;
+  const optScores  = calcScores(state.optimalSolution);
+  const userScores = calcScores(state.placed);
+  const delta      = userScores.finalScore - optScores.finalScore;
+
+  document.getElementById('ob-need').textContent  = optScores.totalNeed;
+  document.getElementById('ob-space').textContent = `${(optScores.utilization * 100).toFixed(1)}%`;
+  document.getElementById('ob-score').textContent = optScores.finalScore.toFixed(2);
+  document.getElementById('ob-yours').textContent = userScores.finalScore.toFixed(2);
+
+  const deltaEl   = document.getElementById('ob-delta');
+  const verdictEl = document.getElementById('ob-verdict');
+
+  if (delta >= 0) {
+    deltaEl.textContent   = `+${delta.toFixed(2)}`;
+    deltaEl.style.color   = '#00e5ff';
+    verdictEl.textContent = '🏆 You beat the algorithm!';
+    verdictEl.style.color = '#00e5ff';
+  } else if (delta >= -4) {
+    deltaEl.textContent   = delta.toFixed(2);
+    deltaEl.style.color   = '#f5a623';
+    verdictEl.textContent = '✦ So close — nearly optimal!';
+    verdictEl.style.color = '#f5a623';
+  } else {
+    deltaEl.textContent   = delta.toFixed(2);
+    deltaEl.style.color   = '#ff4560';
+    verdictEl.textContent = '◈ The algorithm wins this round.';
+    verdictEl.style.color = '#ff4560';
+  }
+
+  const box = document.getElementById('optimal-box');
+  box.style.display = 'block';
+  box.classList.remove('fadeUp');
+  void box.offsetWidth;
+  box.classList.add('fadeUp');
+}
+
+/* ═══════════════════════════════════════════════════════
+   STEP-BY-STEP ANIMATION ENGINE
+   ═══════════════════════════════════════════════════════
+
+   How it works:
+   1. Compute optimal solution + sort order (by density)
+   2. Build an array of "steps" — each step = one item placement
+   3. User can play/pause, step forward/backward, control speed
+   4. Each step:
+      a. Highlight current item card
+      b. Show scanning animation across grid cells
+      c. Flash the target cells
+      d. Place the block with special entry animation
+      e. Update progress bar and status text
+   5. After all steps, show the comparison box
+*/
+
+const sw = {
+  steps:       [],   // [{ itemDef, row, col, placed: bool }]
+  current:     -1,   // index of last revealed step (-1 = none shown)
+  timer:       null, // interval handle
+  playing:     false,
+  speed:       800,  // ms per step
+  scanTimer:   null, // scanning cell animation handle
+};
+
+/** Build step list from optimal solution sorted by density */
+function swBuildSteps() {
+  if (!state.optimalSolution) state.optimalSolution = computeOptimal();
+
+  // Get items in density order (same order the algorithm used)
+  const sorted = [...state.items]
+    .map(i => ({ ...i, density: i.need / (i.w * i.h) }))
+    .sort((a, b) => b.density - a.density);
+
+  sw.steps = sorted.map(item => {
+    const placement = state.optimalSolution.find(p => p.itemId === item.id);
+    return {
+      itemDef: item,
+      row:     placement ? placement.row : null,
+      col:     placement ? placement.col : null,
+      placed:  !!placement,
+    };
+  });
+}
+
+/** Start / toggle the step-by-step animation */
+function swStart() {
+  // Clear any existing optimal overlays and instant result
+  document.querySelectorAll('.placed-block.optimal-block').forEach(el => el.remove());
+  document.getElementById('optimal-box').style.display = 'none';
+
+  // Reset item card states
+  document.querySelectorAll('.item-card').forEach(c => {
+    c.classList.remove('sw-current', 'sw-done', 'sw-skipped');
+    // Show density badge
+    let badge = c.querySelector('.density-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'density-badge';
+      c.appendChild(badge);
+    }
+    const itemId = c.id.replace('icard-', '');
+    const def = state.items.find(i => i.id === itemId);
+    if (def) {
+      badge.textContent = `DENSITY: ${(def.need / (def.w * def.h)).toFixed(2)}`;
+      badge.classList.add('show');
+    }
+  });
+
+  swBuildSteps();
+  sw.current = -1;
+  sw.playing = true;
+
+  // Show controls
+  document.getElementById('stepwise-controls').style.display = 'block';
+  document.getElementById('btn-stepwise').classList.add('sw-active');
+
+  swUpdateUI();
+  swSetStatus('SCANNING...', 'var(--accent-cyan)');
+
+  // Auto-play
+  swScheduleNext();
+}
+
+/** Stop and clean up */
+function swStop() {
+  clearInterval(sw.timer);
+  clearTimeout(sw.scanTimer);
+  sw.timer = null;
+  sw.scanTimer = null;
+  sw.playing = false;
+  clearScanHighlights();
+
+  document.getElementById('sw-play').textContent = '▶ PLAY';
+  document.getElementById('sw-play').classList.remove('playing');
+  document.getElementById('btn-stepwise').classList.remove('sw-active');
+
+  // Hide density badges
+  document.querySelectorAll('.density-badge').forEach(b => b.classList.remove('show'));
+  document.querySelectorAll('.item-card').forEach(c => {
+    c.classList.remove('sw-current', 'sw-done', 'sw-skipped');
+  });
+}
+
+/** Schedule the next auto-step */
+function swScheduleNext() {
+  clearInterval(sw.timer);
+  if (!sw.playing) return;
+  sw.timer = setInterval(() => {
+    if (sw.current < sw.steps.length - 1) {
+      swStepForward();
+    } else {
+      // All done
+      clearInterval(sw.timer);
+      sw.playing = false;
+      document.getElementById('sw-play').textContent = '▶ PLAY';
+      document.getElementById('sw-play').classList.remove('playing');
+      swSetStatus('COMPLETE ✓', 'var(--accent-green)');
+      setTimeout(showComparisonBox, 400);
+    }
+  }, sw.speed);
+}
+
+/** Advance one step forward */
+function swStepForward() {
+  if (sw.current >= sw.steps.length - 1) return;
+  sw.current++;
+  swRenderStep(sw.current, true);
+  swUpdateUI();
+}
+
+/** Go back one step */
+function swStepBack() {
+  if (sw.current < 0) return;
+
+  // Remove the block rendered at this step
+  const step = sw.steps[sw.current];
+  const blockEl = document.getElementById(`pb-${step.itemDef.id}-opt`);
+  if (blockEl) blockEl.remove();
+
+  // Reset that item card state
+  const card = document.getElementById(`icard-${step.itemDef.id}`);
+  if (card) card.classList.remove('sw-current', 'sw-done', 'sw-skipped');
+
+  sw.current--;
+  swUpdateUI();
+
+  // Re-highlight the now-current card
+  if (sw.current >= 0) {
+    const prevStep = sw.steps[sw.current];
+    const prevCard = document.getElementById(`icard-${prevStep.itemDef.id}`);
+    if (prevCard) {
+      prevCard.classList.remove('sw-done', 'sw-skipped');
+      prevCard.classList.add('sw-current');
+    }
+  }
+
+  swSetStatus(sw.current >= 0 ? `PLACED: ${sw.steps[sw.current].itemDef.name.toUpperCase()}` : 'READY', 'var(--accent-cyan)');
+}
+
+/**
+ * Render step at index i.
+ * @param {boolean} animate - whether to do the scan animation
+ */
+function swRenderStep(i, animate) {
+  const step = sw.steps[i];
+  const card = document.getElementById(`icard-${step.itemDef.id}`);
+
+  // Mark previous card as done/skipped
+  if (i > 0) {
+    const prev = sw.steps[i - 1];
+    const prevCard = document.getElementById(`icard-${prev.itemDef.id}`);
+    if (prevCard) {
+      prevCard.classList.remove('sw-current');
+      prevCard.classList.add(prev.placed ? 'sw-done' : 'sw-skipped');
+    }
+  }
+
+  // Highlight current card
+  if (card) {
+    card.classList.add('sw-current');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  if (step.placed && animate) {
+    // Run scanning animation then place
+    swSetStatus(`SCANNING FOR: ${step.itemDef.name.toUpperCase()}`, 'var(--accent-cyan)');
+    swScanAnimation(step, () => {
+      swPlaceStep(step);
+    });
+  } else if (step.placed) {
+    swPlaceStep(step);
+  } else {
+    // Item didn't fit
+    swSetStatus(`NO SPACE: ${step.itemDef.name.toUpperCase()} SKIPPED`, 'var(--accent-orange)');
+    if (card) {
+      card.classList.remove('sw-current');
+      card.classList.add('sw-skipped');
+    }
+  }
+}
+
+/** Animate scanning across the grid before placing */
+function swScanAnimation(step, onDone) {
+  clearScanHighlights();
+  clearTimeout(sw.scanTimer);
+
+  const stride  = cellPx() + GAP_PX;
+  const totalScans = Math.min(8, (step.row * GRID_COLS + step.col) + 1);
+  let scanIdx = 0;
+
+  // Build list of cells to "scan" ending at the target
+  const scanCells = [];
+  for (let r = 0; r <= step.row && scanCells.length < totalScans - 1; r++) {
+    const maxC = (r === step.row) ? step.col : GRID_COLS - 1;
+    for (let c = 0; c <= maxC && scanCells.length < totalScans - 1; c++) {
+      scanCells.push({ r, c });
+    }
+  }
+  scanCells.push({ r: step.row, c: step.col }); // final target
+
+  const scanDelay = Math.max(30, (sw.speed * 0.4) / scanCells.length);
+
+  function nextScan() {
+    clearScanHighlights();
+    if (scanIdx >= scanCells.length) {
+      // Highlight target cells
+      for (let r = step.row; r < step.row + step.itemDef.h; r++) {
+        for (let c = step.col; c < step.col + step.itemDef.w; c++) {
+          document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`)
+            ?.classList.add('cell-scan-target');
+        }
+      }
+      sw.scanTimer = setTimeout(() => {
+        clearScanHighlights();
+        onDone();
+      }, scanDelay * 3);
+      return;
+    }
+
+    const { r, c } = scanCells[scanIdx];
+    document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`)
+      ?.classList.add('cell-scanning');
+    scanIdx++;
+    sw.scanTimer = setTimeout(nextScan, scanDelay);
+  }
+
+  nextScan();
+}
+
+/** Actually render the placed block for a step */
+function swPlaceStep(step) {
+  clearScanHighlights();
+  const blockId = `pb-${step.itemDef.id}-opt`;
+  // Remove if already exists (e.g. replay)
+  document.getElementById(blockId)?.remove();
+
+  renderPlacedBlock(step.itemDef, step.row, step.col, true);
+
+  // Add special entry animation class
+  const block = document.getElementById(blockId);
+  if (block) {
+    block.classList.add('sw-entering');
+  }
+
+  swSetStatus(`PLACED: ${step.itemDef.name.toUpperCase()} [Need ${step.itemDef.need}]`, 'var(--accent-green)');
+}
+
+function clearScanHighlights() {
+  document.querySelectorAll('.cell-scanning, .cell-scan-target')
+    .forEach(c => c.classList.remove('cell-scanning', 'cell-scan-target'));
+}
+
+/** Update progress bar, step counter, and button states */
+function swUpdateUI() {
+  const total   = sw.steps.length;
+  const done    = sw.current + 1;
+  const pct     = total > 0 ? (done / total) * 100 : 0;
+
+  document.getElementById('sw-progress-bar').style.width = `${pct}%`;
+  document.getElementById('sw-step-info').textContent =
+    `Step ${Math.max(0, done)} / ${total}`;
+
+  document.getElementById('sw-prev').disabled = sw.current < 0;
+  document.getElementById('sw-next').disabled = sw.current >= sw.steps.length - 1;
+
+  // Update play/pause
+  const playBtn = document.getElementById('sw-play');
+  if (sw.playing) {
+    playBtn.textContent = '⏸ PAUSE';
+    playBtn.classList.add('playing');
+  } else {
+    playBtn.textContent = '▶ PLAY';
+    playBtn.classList.remove('playing');
+  }
+}
+
+function swSetStatus(msg, color) {
+  const el = document.getElementById('sw-status');
+  el.textContent = msg;
+  el.style.color = color || 'var(--accent-cyan)';
+}
+
+/** Toggle play/pause */
+function swTogglePlay() {
+  if (sw.steps.length === 0) { swStart(); return; }
+
+  if (sw.playing) {
+    clearInterval(sw.timer);
+    sw.timer = null;
+    sw.playing = false;
+    swSetStatus('PAUSED', 'var(--accent-orange)');
+  } else {
+    if (sw.current >= sw.steps.length - 1) {
+      // Restart from beginning
+      document.querySelectorAll('.placed-block.optimal-block').forEach(el => el.remove());
+      document.getElementById('optimal-box').style.display = 'none';
+      sw.current = -1;
+      document.querySelectorAll('.item-card').forEach(c =>
+        c.classList.remove('sw-current', 'sw-done', 'sw-skipped'));
+    }
+    sw.playing = true;
+    swSetStatus('SCANNING...', 'var(--accent-cyan)');
+    swScheduleNext();
+  }
+  swUpdateUI();
+}
+
+/* ─────────────────────────────────────────────────────
+   §13  UI HELPERS
+───────────────────────────────────────────────────── */
+
+/* ── Ghost preview ── */
+function showGhost(ghostEl, row, col, item, valid) {
+  const stride = cellPx() + GAP_PX;
+  ghostEl.style.left   = `${col * stride}px`;
+  ghostEl.style.top    = `${row * stride}px`;
+  ghostEl.style.width  = `${item.w * cellPx() + (item.w - 1) * GAP_PX}px`;
+  ghostEl.style.height = `${item.h * cellPx() + (item.h - 1) * GAP_PX}px`;
+  ghostEl.style.opacity = '1';
+  ghostEl.classList.toggle('show', true);
+  ghostEl.classList.toggle('invalid', !valid);
+}
+
+function hideGhost() {
+  const g = document.getElementById('drop-ghost');
+  if (g) { g.style.opacity = '0'; g.classList.remove('show', 'invalid'); }
+}
+
+/* ── Cell highlights ── */
+function highlightCells(row, col, item, valid) {
+  clearHighlights();
+  const cls = valid ? 'cell-hover' : 'cell-invalid';
+  for (let r = row; r < row + item.h && r < GRID_ROWS; r++) {
+    for (let c = col; c < col + item.w && c < GRID_COLS; c++) {
+      document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`)
+        ?.classList.add(cls);
+    }
+  }
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.grid-cell.cell-hover, .grid-cell.cell-invalid')
+    .forEach(c => c.classList.remove('cell-hover', 'cell-invalid'));
+}
+
+/* ── Toast message ── */
+function toast(msg) {
+  const el = document.getElementById('drop-message');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* ── Tooltip ── */
+function showTip(e, item) {
+  const tt = document.getElementById('tooltip');
+  tt.innerHTML = `
+    <div class="tt-title">${item.emoji} ${item.name}</div>
+    <div>Size: ${item.w} × ${item.h} = ${item.w * item.h} cells</div>
+    <div>Need Value: <strong>${item.need}</strong></div>
+    <div>Density: ${(item.need / (item.w * item.h)).toFixed(2)}</div>
+  `;
+  tt.classList.add('show');
+  moveTip(e);
+}
+
+function moveTip(e) {
+  const tt = document.getElementById('tooltip');
+  let x = e.clientX + 14;
+  let y = e.clientY + 14;
+  if (x + 180 > window.innerWidth)  x = e.clientX - 180;
+  if (y + 110 > window.innerHeight) y = e.clientY - 110;
+  tt.style.left = `${x}px`;
+  tt.style.top  = `${y}px`;
+}
+
+function hideTip() {
+  document.getElementById('tooltip').classList.remove('show');
+}
+
+/* ── Reset ── */
+function resetGame() {
+  // Reset grid state
+  state.grid    = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+  state.placed  = [];
+  state.optimalSolution = null;
+
+  // Clear overlay
+  document.getElementById('items-overlay').innerHTML = '';
+
+  // Remove placed class from all cards
+  document.querySelectorAll('.item-card.placed').forEach(c => c.classList.remove('placed'));
+
+  // Hide optimal box
+  document.getElementById('optimal-box').style.display = 'none';
+
+  // Clear message
+  const msgEl = document.getElementById('drop-message');
+  msgEl.textContent = '';
+  msgEl.classList.remove('show');
+
+  // Reset scores
+  updateScores();
+
+  // Flash suitcase frame
+  const frame = document.querySelector('.suitcase-frame');
+  if (frame) {
+    frame.style.transition = 'box-shadow 0.2s';
+    frame.style.boxShadow  = '0 2px 12px rgba(0,0,0,0.4), inset 0 1px 4px rgba(0,0,0,0.06)';
+    setTimeout(() => { frame.style.boxShadow = ''; }, 500);
+  }
+
+  // Recompute optimal in background
+  setTimeout(() => { state.optimalSolution = computeOptimal(); }, 100);
+}
+
+/* ─────────────────────────────────────────────────────
+   Colour utility: hex → rgba
+───────────────────────────────────────────────────── */
+function hexAlpha(hex, a) {
+  hex = (hex || '#888888').replace('#', '').trim();
+  if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+  if (hex.length !== 6) return `rgba(128,128,128,${a})`;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ─────────────────────────────────────────────────────
+   §14  BOOTSTRAP
+───────────────────────────────────────────────────── */
+
+document.addEventListener('DOMContentLoaded', () => {
+  initHome();
+  initCustomBuilder();
+  showScreen('screen-home');
+});
+
+  </script>
+</body>
+</html>
